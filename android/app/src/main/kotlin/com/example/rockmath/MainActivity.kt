@@ -1,4 +1,4 @@
-package com.example.thecal
+package com.example.rockmath
 
 import io.flutter.embedding.android.FlutterActivity
 

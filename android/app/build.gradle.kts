@@ -8,7 +8,7 @@ plugins {
 android {
     namespace = "com.example.rockmath"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = "27.0.12077973"  // Updated to fix plugin compatibility
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
@@ -28,41 +28,13 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        
-        // Developer and app metadata
-        manifestPlaceholders["developerName"] = "Deep A Parmar"
-        manifestPlaceholders["developerEmail"] = "daptechsol@gmail.com"
-        manifestPlaceholders["companyName"] = "DAP Tech Solutions"
-    }
-
-    signingConfigs {
-        create("release") {
-            // Add your release signing configuration here if needed
-            // For now, using debug config
-        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false  // Disable resource shrinking to fix the build error
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Use debug signing for now - replace with your release config when ready
+            // TODO: Add your own signing config for the release build.
+            // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
-        }
-    }
-
-    // Custom APK naming with app name and version
-    applicationVariants.all {
-        outputs.all {
-            val appName = "RockMath"
-            val buildType = buildType.name
-            val versionName = versionName
-            val versionCode = versionCode
-            
-            // Format: AppName-v1.0.0(1)-release.apk
-            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl)
-                .outputFileName = "${appName}-v${versionName}(${versionCode})-${buildType}.apk"
         }
     }
 }

@@ -1,386 +1,152 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
+import 'unit_converter_page.dart';
+import 'currency_converter_page.dart';
+import 'gst_calculator_page.dart';
+import 'rockmath.dart';
+import 'emi_calculator_page.dart';
 
 void main() {
-  runApp(const RockmathApp());
+  runApp(RockMathApp());
 }
 
-class RockmathApp extends StatelessWidget {
-  const RockmathApp({super.key});
+class RockMathApp extends StatelessWidget {
+  const RockMathApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: "Rockmath",
+      title: 'RockMath',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        scaffoldBackgroundColor: Colors.grey[850],
-        primarySwatch: Colors.deepOrange,
-        // NEW: "Playfair Display" for a classic, vintage, designer feel
-        textTheme: GoogleFonts.playfairDisplayTextTheme(ThemeData.dark().textTheme),
+      theme: ThemeData.light().copyWith(
+        primaryColor: Colors.indigo,
+        scaffoldBackgroundColor: Colors.grey[50],
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(
+            fontFamily: 'PlayfairDisplay',
+            color: Colors.black87,
+          ),
+          bodyMedium: TextStyle(
+            fontFamily: 'PlayfairDisplay',
+            color: Colors.black87,
+          ),
+          titleLarge: TextStyle(
+            fontFamily: 'PlayfairDisplay',
+            color: Colors.black87,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.indigo,
+          brightness: Brightness.light,
+        ),
       ),
-      home: const RockmathPage(),
+      home: HomePage(),
     );
   }
 }
 
-class RockmathPage extends StatefulWidget {
-  const RockmathPage({super.key});
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
 
   @override
-  State<RockmathPage> createState() => _RockmathPageState();
+  State<HomePage> createState() => _HomePageState();
 }
 
-class _RockmathPageState extends State<RockmathPage> with TickerProviderStateMixin {
-  List<TextEditingController> addControllers = [];
-  List<TextEditingController> subControllers = [];
-  
-  List<FocusNode> addFocusNodes = [];
-  List<FocusNode> subFocusNodes = [];
+class _HomePageState extends State<HomePage> {
+  int _selectedIndex = 0;
 
-  double total = 0;
-  final double maxLimit = 10000000;
-  final formatter = NumberFormat.decimalPattern("hi_IN");
+  final List<Widget> _pages = [
+    RockmathPage(),
+    UnitConverterPage(),
+    CurrencyConverterPage(),
+    GstCalculatorPage(),
+    EMICalculatorPage(),
+  ];
 
-  final GlobalKey<AnimatedListState> _addListKey = GlobalKey<AnimatedListState>();
-  final GlobalKey<AnimatedListState> _subListKey = GlobalKey<AnimatedListState>();
-
-  @override
-  void initState() {
-    super.initState();
-    _addRow(animated: false);
-  }
-
-  @override
-  void dispose() {
-    for (var controller in addControllers) {
-      controller.dispose();
-    }
-    for (var controller in subControllers) {
-      controller.dispose();
-    }
-    for (var focusNode in addFocusNodes) {
-      focusNode.dispose();
-    }
-    for (var focusNode in subFocusNodes) {
-      focusNode.dispose();
-    }
-    super.dispose();
-  }
-
-  void _addRow({bool animated = true}) {
-    final addC = TextEditingController();
-    final subC = TextEditingController();
-    final addFN = FocusNode();
-    final subFN = FocusNode();
-    
-    int index = addControllers.length;
-
-    addControllers.add(addC);
-    subControllers.add(subC);
-    addFocusNodes.add(addFN);
-    subFocusNodes.add(subFN);
-
-    if (animated && mounted) {
-      _addListKey.currentState?.insertItem(index);
-      _subListKey.currentState?.insertItem(index);
-    } else {
-      setState(() {});
-    }
-  }
-
-  void _deleteRowForClear(int index) {
-    if (index < 0 || index >= addControllers.length) return;
-    
-    final removedAddController = addControllers[index];
-    final removedSubController = subControllers[index];
-
-    _addListKey.currentState?.removeItem(
-      index,
-      (context, animation) => _buildAddItem(context, animation, removedAddController, FocusNode()),
-      duration: const Duration(milliseconds: 200),
-    );
-
-    _subListKey.currentState?.removeItem(
-      index,
-      (context, animation) => _buildSubItem(context, animation, removedSubController, FocusNode()),
-      duration: const Duration(milliseconds: 200),
-    );
-  }
-
-  void _clearAll() {
-    for (int i = addControllers.length - 1; i >= 0; i--) {
-        _deleteRowForClear(i);
-    }
-
-    for (var c in addControllers) c.dispose();
-    for (var c in subControllers) c.dispose();
-    for (var fn in addFocusNodes) fn.dispose();
-    for (var fn in subFocusNodes) fn.dispose();
-    
-    addControllers.clear();
-    subControllers.clear();
-    addFocusNodes.clear();
-    subFocusNodes.clear();
-
-    setState(() {
-      total = 0;
-    });
-
-    Future.delayed(const Duration(milliseconds: 300), () {
-        if (mounted) _addRow(animated: false);
-    });
-  }
-
-  void _calculate() {
-    double sum = 0;
-    for (int i = 0; i < addControllers.length; i++) {
-      double add = double.tryParse(addControllers[i].text.replaceAll(",", "")) ?? 0;
-      double sub = double.tryParse(subControllers[i].text.replaceAll(",", "")) ?? 0;
-
-      if (add > maxLimit) {
-        add = maxLimit;
-        addControllers[i].text = formatter.format(maxLimit);
-      }
-      if (sub > maxLimit) {
-        sub = maxLimit;
-        subControllers[i].text = formatter.format(maxLimit);
-      }
-      sum += add - sub;
-    }
-    if (mounted) {
-      setState(() {
-        total = sum;
-      });
-    }
-
-    if (_lastRowFilled()) {
-      _addRow();
-    }
-  }
-
-  bool _lastRowFilled() {
-    if (addControllers.isEmpty) return false;
-    final lastAdd = addControllers.last.text.trim();
-    final lastSub = subControllers.last.text.trim();
-    return lastAdd.isNotEmpty || lastSub.isNotEmpty;
-  }
-
-  void _formatInput(TextEditingController controller) {
-    String text = controller.text.replaceAll(",", "");
-    if (text.isEmpty) return;
-    final number = double.tryParse(text);
-    if (number != null) {
-      controller.value = TextEditingValue(
-        text: formatter.format(number),
-        selection: TextSelection.collapsed(offset: formatter.format(number).length),
-      );
-    }
-  }
-  
-  Widget _buildAddItem(
-    BuildContext context,
-    Animation<double> animation,
-    TextEditingController controller,
-    FocusNode focusNode, {
-    void Function(String)? onSubmitted,
-  }) {
-    return SizeTransition(
-      sizeFactor: animation,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 16.0),
-        child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          textAlign: TextAlign.center,
-          decoration: const InputDecoration(
-            hintText: "0",
-            border: InputBorder.none,
-            hintStyle: TextStyle(fontSize: 18),
-          ),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.next,
-          onChanged: (_) {
-            _formatInput(controller);
-            _calculate();
-          },
-          onSubmitted: onSubmitted,
-          style: const TextStyle(fontSize: 18),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSubItem(
-    BuildContext context,
-    Animation<double> animation,
-    TextEditingController controller,
-    FocusNode focusNode, {
-    void Function(String)? onSubmitted,
-  }) {
-    return SizeTransition(
-      sizeFactor: animation,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 16.0),
-        child: TextField(
-          controller: controller,
-          focusNode: focusNode,
-          textAlign: TextAlign.center,
-          decoration: const InputDecoration(
-            hintText: "0",
-            border: InputBorder.none,
-            hintStyle: TextStyle(fontSize: 18),
-          ),
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.next,
-          onChanged: (_) {
-            _formatInput(controller);
-            _calculate();
-          },
-          onSubmitted: onSubmitted,
-          style: const TextStyle(fontSize: 18),
-        ),
-      ),
-    );
-  }
+  final List<BottomNavigationBarItem> _navItems = [
+    const BottomNavigationBarItem(
+      icon: Icon(Icons.calculate_outlined),
+      activeIcon: Icon(Icons.calculate),
+      label: 'Calculator',
+    ),
+    const BottomNavigationBarItem(
+      icon: Icon(Icons.compare_arrows_outlined),
+      activeIcon: Icon(Icons.compare_arrows),
+      label: 'Units',
+    ),
+    const BottomNavigationBarItem(
+      icon: Icon(Icons.currency_exchange_outlined),
+      activeIcon: Icon(Icons.currency_exchange),
+      label: 'Currency',
+    ),
+    const BottomNavigationBarItem(
+      icon: Icon(Icons.receipt_long_outlined),
+      activeIcon: Icon(Icons.receipt_long),
+      label: 'GST',
+    ),
+    const BottomNavigationBarItem(
+      icon: Icon(Icons.account_balance_wallet_outlined),
+      activeIcon: Icon(Icons.account_balance_wallet),
+      label: 'EMI',
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-        
-    final headerStyle = theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold);
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        flexibleSpace: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [const Color(0xFF8a0303), Colors.deepOrange.shade900],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-        ),
-        title: Text(
-          "ROCKMATH", 
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.bold, // Adjusted for better look with this font
-            letterSpacing: 2, // Adjusted for better look with this font
-            color: Colors.black,
-            shadows: [
-              Shadow(
-                color: Colors.white.withOpacity(0.7),
-                blurRadius: 3.0,
-                offset: const Offset(0, 0),
-              ),
-            ],
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.delete_sweep),
-            onPressed: _clearAll,
-            tooltip: 'Clear All',
-          ),
-        ],
+      backgroundColor: Colors.grey[50],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: _pages,
       ),
-      body: Column(
-        children: [
-          IntrinsicHeight(
-            child: Row(
-              children: [
-                Expanded(child: Center(child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Text("+", style: headerStyle),
-                ))),
-                VerticalDivider(thickness: 1, color: theme.dividerColor),
-                Expanded(child: Center(child: Padding(
-                  padding: const EdgeInsets.all(12.0),
-                  child: Text("-", style: headerStyle),
-                ))),
-              ],
-            ),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Colors.indigo, Colors.indigoAccent],
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
           ),
-          Divider(thickness: 1, height: 1, color: theme.dividerColor),
-
-          Expanded(
-            child: Row(
-              children: [
-                // Add Column
-                Expanded(
-                  child: AnimatedList(
-                    key: _addListKey,
-                    initialItemCount: addControllers.length,
-                    itemBuilder: (context, index, animation) {
-                      return _buildAddItem(
-                        context,
-                        animation,
-                        addControllers[index],
-                        addFocusNodes[index],
-                        onSubmitted: (_) {
-                          if (index + 1 < addFocusNodes.length) {
-                             FocusScope.of(context).requestFocus(addFocusNodes[index + 1]);
-                          }
-                        },
-                      );
-                    },
-                  ),
-                ),
-                VerticalDivider(thickness: 1, width: 1, color: theme.dividerColor),
-                // Subtract Column
-                Expanded(
-                  child: AnimatedList(
-                    key: _subListKey,
-                    initialItemCount: subControllers.length,
-                    itemBuilder: (context, index, animation) {
-                      return _buildSubItem(
-                        context,
-                        animation,
-                        subControllers[index],
-                        subFocusNodes[index],
-                        onSubmitted: (_) {
-                          if (index + 1 < subFocusNodes.length) {
-                             FocusScope.of(context).requestFocus(subFocusNodes[index + 1]);
-                          }
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
+          boxShadow: [
+            BoxShadow(
+              color: Colors.indigo.withValues(alpha: 0.2),
+              blurRadius: 20,
+              offset: const Offset(0, -5),
             ),
+          ],
+        ),
+        child: BottomNavigationBar(
+          currentIndex: _selectedIndex,
+          onTap: (index) {
+            setState(() {
+              _selectedIndex = index;
+            });
+          },
+          type: BottomNavigationBarType.fixed,
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          selectedItemColor: Colors.white,
+          unselectedItemColor: Colors.white70,
+          selectedLabelStyle: const TextStyle(
+            fontFamily: "PlayfairDisplay",
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
           ),
-          Divider(thickness: 1, height: 1, color: theme.dividerColor),
-
-          // FOOTER ROW (TOTAL)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 24.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  "Total:",
-                  style: theme.textTheme.headlineSmall,
-                ),
-                Text(
-                  formatter.format(total),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: total < 0 
-                        ? Colors.red.shade400
-                        : Colors.orange.shade400,
-                  ),
-                ),
-              ],
-            ),
+          unselectedLabelStyle: const TextStyle(
+            fontFamily: "PlayfairDisplay",
+            fontWeight: FontWeight.w400,
+            fontSize: 10,
           ),
-        ],
+          items: _navItems,
+        ),
       ),
     );
   }
+}
+
+class ToolItem {
+  final String title;
+  final IconData icon;
+  final Widget page;
+
+  ToolItem(this.title, this.icon, this.page);
 }

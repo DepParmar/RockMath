@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
-        android:label="RockMath"
+        android:label="rockmath"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
@@ -30,17 +30,6 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
-        
-        <!-- Developer Information -->
-        <meta-data
-            android:name="developer.name"
-            android:value="Deep A Parmar" />
-        <meta-data
-            android:name="developer.email"
-            android:value="daptechsol@gmail.com" />
-        <meta-data
-            android:name="developer.company"
-            android:value="DAP Tech Solutions" />
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

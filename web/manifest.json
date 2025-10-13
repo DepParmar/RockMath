@@ -1,6 +1,6 @@
 {
-    "name": "thecal",
-    "short_name": "thecal",
+    "name": "rockmath",
+    "short_name": "rockmath",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
